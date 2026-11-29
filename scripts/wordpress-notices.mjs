@@ -2,6 +2,7 @@ import { build } from 'vite';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { buildWordPressSetup } from './wordpress-setup-build.mjs';
 
 // Identify code actually emitted into the WordPress browser bundle, rather than
 // installing or crediting the entire development/test dependency tree.
@@ -30,6 +31,8 @@ export async function writeWordPressNotices(root, wordpress) {
   const { output, packages } = await inventoryWordPress(root);
   const source = JSON.parse(await readFile(path.join(root, 'scripts/published-client.json'), 'utf8'));
   const readme = await readFile(path.join(wordpress, 'readme.txt'), 'utf8');
+  if (!source.assets['setup.js'] || readme.includes('unpublished development review candidate')) throw new Error('Publish and pin the First call setup bundle before creating a public WordPress package');
+  output.push({ fileName: 'assets/setup.js', type: 'chunk', code: await buildWordPressSetup(root) });
   if (!readme.includes(source.url)) throw new Error('WordPress readme must link the exact public client source');
   for (const [name, expected] of Object.entries(source.assets)) {
     const emitted = output.find(item => item.fileName === 'assets/' + name);

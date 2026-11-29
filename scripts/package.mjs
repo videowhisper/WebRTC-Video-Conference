@@ -15,6 +15,7 @@ const sibling=path.resolve(root,'../../wordpress/videowhisper-video-conference/t
 let wp=path.join(root,'editions/wordpress');
 try{await access(path.join(sibling,'videowhisper-video-conference.php'));wp=sibling;}catch{}
 await access(path.join(wp,'videowhisper-video-conference.php'));
+if(!standaloneOnly && (await readFile(path.join(wp,'readme.txt'),'utf8')).includes('unpublished development review candidate')) throw new Error('Publish and pin the matching review source before creating a public WordPress package');
 const release=path.join(root,'release');
 const copy=async(a,b)=>{await mkdir(path.dirname(b),{recursive:true});await cp(a,b,{recursive:true,filter:source=>!/(?:~|\.bak|\.orig|\.rej|\.swp)$/.test(source) && path.basename(source)!=='.DS_Store'});};
 // Only explicit public inputs enter packages. Never traverse sibling server config or public/*.json.

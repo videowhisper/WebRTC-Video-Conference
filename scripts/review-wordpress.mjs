@@ -11,6 +11,7 @@ const main = execFileSync('unzip', ['-p', zip, prefix + 'videowhisper-video-conf
 if(main.includes('/includes/connect.php'))runtime.push('includes/connect.php','includes/class-streaming-connect.php','includes/class-streaming-connect.css');
 if(main.includes('/includes/app-settings.php'))runtime.push('includes/app-settings.php');
 if(main.includes('/includes/management.php'))runtime.push('includes/access.php','includes/admin.php','includes/management.php','management.css');
+if(main.includes('/includes/setup.php'))runtime.push('includes/setup.php','assets/setup.js');
 const allowed=runtime.map(file=>prefix+file).sort();
 assert.deepEqual(files.sort(), allowed, 'Only reviewed runtime/license/readme files may be installed');
 for (const file of files.filter(file => file.endsWith('.php'))) {

@@ -1,11 +1,13 @@
-import { cp, mkdir, access, rm } from 'node:fs/promises';
+import { cp, mkdir, access, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { buildWordPressSetup } from './wordpress-setup-build.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const sibling=path.resolve(root,'../../wordpress/videowhisper-video-conference/trunk');
 let wordpress=path.join(root,'editions/wordpress');
 try{await access(path.join(sibling,'videowhisper-video-conference.php'));wordpress=sibling;}catch{}
+await writeFile(path.join(root,'dist-wordpress/assets/setup.js'), await buildWordPressSetup(root));
 const targets=[[path.join(root,'editions/php'),'dist/assets'],[wordpress,'dist-wordpress/assets']];
 for(const [target,assets] of targets){
  try{await access(target);}catch{continue;}

@@ -1,0 +1,22 @@
+{
+  "videowhisper-video-conference": {
+    "workflow": "streaming",
+    "source": "videowhisper-video-conference/trunk",
+    "entry": "videowhisper-video-conference.php",
+    "bundle": "includes/class-streaming-connect.php",
+    "namespace": "VWCONF"
+  },
+  "video-share-vod": {
+    "workflow": "bonus",
+    "source": "video-share-vod/trunk",
+    "entry": "video-share-vod.php",
+    "bundle": "inc/class-videowhisper-connect.php",
+    "namespace": "VideoShareVOD",
+    "name": "Video Share VOD",
+    "page": "admin.php?page=video-share&tab=connect",
+    "screen": "video-share",
+    "action": "vwvs_crm_client",
+    "refresh": "vwvs_crm_client_refresh",
+    "legacy_parents": ["options-general.php"]
+  }
+}
