@@ -1,8 +1,9 @@
 {
-  "ref": "7fd7953ed59d15c61976fad432202fc8eaa5bf73",
-  "url": "https://github.com/videowhisper/WebRTC-Video-Conference/tree/7fd7953ed59d15c61976fad432202fc8eaa5bf73",
+  "ref": "abecda24d0d84995c505f5ee6d6d2cc404656ea5",
+  "url": "https://github.com/videowhisper/WebRTC-Video-Conference/tree/abecda24d0d84995c505f5ee6d6d2cc404656ea5",
   "assets": {
     "conference.js": "4cad2c16465a2f75da7e363620ddc098c46e9c34c9cf59e48d77ad8c8bb7287d",
-    "conference.css": "ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0"
+    "conference.css": "ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0",
+    "setup.js": "754127475e65b9a127b3fb322526ad76e22fc91c09ca62f85d32fe8f8731eb7f"
   }
 }

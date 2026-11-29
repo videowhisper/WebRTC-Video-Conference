@@ -83,7 +83,7 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 = Source and build =
 
 The exact human-readable client source, dependency lockfile and build tools for this release are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/ecc14113ce4f75689865c71237918c9ec756dc65
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/abecda24d0d84995c505f5ee6d6d2cc404656ea5
 
 With Node.js22+ and Python3, run npm ci and npm run build from that source tree. WordPress outputs are dist-wordpress/assets/conference.js and conference.css. To build the First call setup bundle, run `node scripts/wordpress-setup-build.mjs dist-wordpress/assets/setup.js`. Copy all three files to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
 
