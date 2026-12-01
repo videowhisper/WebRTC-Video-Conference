@@ -15,7 +15,7 @@ function elapsedLabel(startedAt, now) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 export default function Meeting({
-  conference
+  conference, Gallery
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
@@ -35,6 +35,7 @@ export default function Meeting({
     return {
       ...info,
       ...media,
+      streamId: id,
       displayName: participant?.displayName,
       mutedAudio: participant?.mic === false,
       hand: participant?.hand,
@@ -76,6 +77,7 @@ export default function Meeting({
   const spotlightUser = room.meta?.spotlighted;
   const spotlightTile = activeTiles.find(tile => tile.streamId === ui.pinnedStreamId) || activeTiles.find(tile => tile.user === spotlightUser) || activeTiles.find(tile => tile.kind === 'screen') || activeTiles[0];
   const galleryTiles = spotlightTile ? activeTiles.filter(tile => tile.streamId !== spotlightTile.streamId) : activeTiles;
+  const onTileSize = Gallery ? conference.reportTileSize : undefined;
   return <main className="vwc-app vwc-meeting flex flex-col vwc-background vwc-text">
       <header className="vwc-meeting-header flex shrink-0 items-center justify-between border-b vwc-border vwc-surface px-4 backdrop-blur">
         <div className="flex min-w-0 items-center gap-3">
@@ -112,15 +114,15 @@ export default function Meeting({
         <div className="vwc-stage">
           <div className="vwc-media-grid min-h-0 flex-1 p-3">
             {ui.layout === 'speaker' && spotlightTile ? <div className={`grid h-full gap-3 ${galleryTiles.length ? "grid-rows-[minmax(0,1fr)_5rem]" : "grid-rows-1"}`}>
-                <VideoTile tile={spotlightTile} large onPin={() => setUi({
+                <VideoTile tile={spotlightTile} large onTileSize={onTileSize} onPin={() => setUi({
               pinnedStreamId: spotlightTile.streamId
             })} />
                 <div className="flex gap-3 overflow-x-auto">
-                  {galleryTiles.map(tile => <VideoTile key={tile.streamId} tile={tile} compact onPin={() => setUi({
+                  {galleryTiles.map(tile => <VideoTile key={tile.streamId} tile={tile} compact onTileSize={onTileSize} onPin={() => setUi({
                 pinnedStreamId: tile.streamId
               })} />)}
                 </div>
-              </div> : <div className={`grid h-full auto-rows-fr gap-3 ${activeTiles.length > 4 ? 'sm:grid-cols-2 xl:grid-cols-3' : activeTiles.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+              </div> : Gallery ? <Gallery tiles={activeTiles} onTileSize={onTileSize} onPin={streamId => setUi({ pinnedStreamId: streamId, layout: 'speaker' })} /> : <div className={`grid h-full auto-rows-fr gap-3 ${activeTiles.length > 4 ? 'sm:grid-cols-2 xl:grid-cols-3' : activeTiles.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
                 {activeTiles.map(tile => <VideoTile key={tile.streamId} tile={tile} onPin={() => setUi({
               pinnedStreamId: tile.streamId
             })} />)}

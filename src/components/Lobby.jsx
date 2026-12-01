@@ -6,7 +6,7 @@ import ThemeToggle from './ThemeToggle';
 import DevicePanel from './DevicePanel';
 import useConferenceStore from '../store/useConferenceStore';
 export default function Lobby({
-  conference
+  conference, Options
 }) {
   const {
     config,
@@ -46,6 +46,7 @@ export default function Lobby({
           <label className="vwc-lobby-option text-sm"><input type="checkbox" checked={withMedia} onChange={e => setWithMedia(e.target.checked)} />{t("Use camera and microphone")}</label>
           <label className="vwc-lobby-option text-sm"><input type="checkbox" checked={conference.pushToTalkEnabled} onChange={e => conference.setPushToTalkEnabled(e.target.checked)} />{t("Push to talk: hold to speak")}</label>
           <DevicePanel conference={conference} inline disabled={starting || socketConnecting} />
+          {Options && <Options disabled={starting || socketConnecting || conference.deviceBusy} />}
           <label className="vwc-lobby-option text-sm"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{t("I agree to connect to the configured signaling service and share media with participants when enabled.")}</label>
           {notice && <p role="status" className="vwc-lobby-notice text-sm">{notice}</p>}
           <button type="submit" disabled={starting || socketConnecting || conference.deviceBusy || !consent} className="vwc-lobby-join inline-flex items-center justify-center gap-2 rounded-md bg-cyan-300 px-4 py-3 font-semibold text-zinc-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50">

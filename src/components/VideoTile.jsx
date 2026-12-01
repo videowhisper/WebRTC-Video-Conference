@@ -14,7 +14,8 @@ export default function VideoTile({
   tile,
   large = false,
   compact = false,
-  onPin
+  onPin,
+  onTileSize
 }) {
   const videoRef = useRef(null);
   const name = tile.displayName || tile.user || t("Participant");
@@ -25,6 +26,16 @@ export default function VideoTile({
       videoRef.current.play().catch(() => {});
     }
   }, [tile.mediaStream]);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !onTileSize || tile.local || !tile.streamId || !globalThis.ResizeObserver) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) onTileSize(tile.streamId, width, height);
+    });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [onTileSize, tile.local, tile.mediaStream, tile.streamId]);
   return <article className={`vwc-tile group relative min-h-0 overflow-hidden rounded-lg border border-white/10 bg-zinc-900 shadow-xl ${compact ? 'vwc-compact-tile h-full' : ''}`}>
       {tile.mediaStream ? <video ref={videoRef} autoPlay playsInline muted={tile.local} className={`h-full w-full ${tile.kind === 'screen' ? 'object-contain' : 'object-cover'} ${tile.mutedVideo ? 'opacity-0' : ''}`} /> : <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${avatar}`}>
           <div className={`${large ? 'h-28 w-28 text-4xl' : 'h-16 w-16 text-xl'} flex items-center justify-center rounded-full bg-black/30 font-semibold text-white shadow-2xl`}>

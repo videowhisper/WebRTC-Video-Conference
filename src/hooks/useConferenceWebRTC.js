@@ -4,9 +4,11 @@ import { initializeVideoWhisperConnection, disconnectVideoWhisperConnection } fr
 import { MeshTransport, stopStream } from '../services/meshTransport';
 import { t } from '../config/labels';
 import { captureMedia, mediaFailure, connectionSnapshot } from '../services/mediaDevices';
+import { createBookingLease } from '../services/bookingLease';
 
-export default function useConferenceWebRTC() {
+export default function useConferenceWebRTC(extensions) {
   const { socket, config } = useConferenceStore();
+  const bookingLease = useRef(null);
   const transport = useRef(null), streams = useRef({}), intent = useRef(false), generation = useRef(0), joinedRef = useRef(false);
   const [joined, setJoined] = useState(false), [mediaError, setMediaError] = useState(null);
   const [micEnabled, setMicEnabled] = useState(true), [cameraEnabled, setCameraEnabled] = useState(true);
@@ -108,6 +110,7 @@ export default function useConferenceWebRTC() {
     if (state.socket?.connected) state.socket.emit(event, { room: state.config.channel, ...data });
   }, []);
   const cleanup = useCallback(() => {
+    bookingLease.current?.stop(); bookingLease.current = null;
     talkSources.current.clear();
     generation.current++; intent.current = false; joinedRef.current = false;
     diagnosticsPrevious.current = null; setDiagnostics(null); setDeviceStatus(null);
@@ -117,17 +120,32 @@ export default function useConferenceWebRTC() {
     useConferenceStore.getState().resetRoom();
   }, []);
   const leaveRoom = useCallback(() => { emit('roomLeave', {}); cleanup(); disconnectVideoWhisperConnection(); }, [cleanup, emit]);
+  const reportTileSize = useCallback((...size) => transport.current?.reportTileSize?.(...size), []);
+  const expiry = extensions?.expiresAt?.(config);
+  const expiredMessage = extensions?.expiredMessage;
+  useEffect(() => {
+    if (!expiry) return;
+    const timer = setTimeout(() => { leaveRoom(); useConferenceStore.getState().setError(expiredMessage || t('sessionExpired')); }, Math.max(0, expiry * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [expiry, expiredMessage, leaveRoom]);
   useEffect(() => {
     if (!socket) return;
     const store = useConferenceStore.getState, cfg = store().config;
-    const mesh = new MeshTransport({ socket, config: cfg, getPeerConfig: () => store().peerConfig,
+    const Transport = extensions?.Transport || MeshTransport;
+    const mesh = new Transport({ socket, config: cfg, getPeerConfig: () => store().peerConfig,
       onRemote: (id, data) => store().setRemoteStream(id, data), onRemove: id => store().removeRemoteStream(id) });
     transport.current = mesh;
     let ready = false;
-    const onReady = info => {
+    const onReady = async info => {
       if (info.version !== 1) { leaveRoom(); store().setError(t('This server needs the conference extension.')); return; }
       ready = true; store().setPeerConfig(info.peerConfig);
-      if (intent.current) emit('roomJoin', { options: { participant: { displayName: store().config.displayName } } });
+      if (intent.current) {
+        const epoch = generation.current;
+        if (bookingLease.current && !await bookingLease.current.check()) return;
+        if (epoch === generation.current && intent.current && socket.connected) {
+          emit('roomJoin', { options: { participant: { displayName: store().config.displayName } } });
+        }
+      }
     };
     const onDisconnect = () => {
       if (store().ui.pushToTalkEnabled) releaseTalk();
@@ -139,7 +157,7 @@ export default function useConferenceWebRTC() {
       if (update.room !== cfg.channel) return;
       if (update.code || update.error) {
         const terminal = ['removedFromRoom', 'sessionExpired', 'roomFull', 'roomLocked', 'roomDenied', 'duplicateUser'].includes(update.code);
-        const text = t(update.code || 'Meeting request failed.');
+        const text = update.code === 'sessionExpired' && expiredMessage ? expiredMessage : t(update.code || 'Meeting request failed.');
         if (terminal || !joinedRef.current) { leaveRoom(); store().setError(text); }
         else setMediaError(text);
         return;
@@ -168,13 +186,19 @@ export default function useConferenceWebRTC() {
       socket.off('connect_error', onConnectError);
       socket.off('conferenceReady', onReady); socket.off('roomUpdate', onUpdate); socket.off('message', onSignal); socket.off('disconnect', onDisconnect);
     };
-  }, [socket, emit, leaveRoom, cleanup, releaseTalk]);
+  }, [socket, emit, leaveRoom, cleanup, releaseTalk, expiredMessage, extensions]);
   useEffect(() => () => { cleanup(); disconnectVideoWhisperConnection(); }, [cleanup]);
   const joinRoom = async (displayName, withMedia = true) => {
     if (deviceOperation.current || intent.current) return;
     deviceOperation.current = true; setDeviceBusy(true);
     const epoch = generation.current; setMediaError(null);
     try {
+      if (config.booking) {
+        bookingLease.current = createBookingLease(config.booking, () => {
+          leaveRoom(); useConferenceStore.getState().setError(config.booking.ended);
+        });
+        if (!await bookingLease.current.check() || epoch !== generation.current) return;
+      }
       if (withMedia) {
         const stream = await captureMedia(config.stream, selection);
         if (generation.current !== epoch) { stopStream(stream); return; }
@@ -187,7 +211,10 @@ export default function useConferenceWebRTC() {
       state.setConfig({ ...state.config, displayName: displayName.trim().slice(0, 80) || state.config.username });
       intent.current = true; state.setNotice(t('Joining meeting…'));
       initializeVideoWhisperConnection(useConferenceStore.getState().config);
-    } catch (error) { setMediaError(mediaFailure(error)); }
+    } catch (error) {
+      bookingLease.current?.stop(); bookingLease.current = null;
+      setMediaError(mediaFailure(error));
+    }
     finally { deviceOperation.current = false; setDeviceBusy(false); }
   };
   const toggleMic = () => { if (useConferenceStore.getState().ui.pushToTalkEnabled || !streams.current.camera?.getAudioTracks().length) return; setMicrophone(!streams.current.camera.getAudioTracks().some(track => track.enabled)); };
@@ -207,7 +234,7 @@ export default function useConferenceWebRTC() {
       setScreenSharing(true); emit('participantUpdate', { patch: { screen: true } });
     } catch { setMediaError(t('Screen sharing was cancelled or unavailable.')); }
   };
-  return { pushToTalkEnabled, setPushToTalkEnabled, startTalking, stopTalking, releaseTalk, devices, selection, setSelection, deviceBusy, deviceStatus, checkDevices, applyDevices, refreshDevices, diagnostics, refreshDiagnostics, joined, mediaError, micEnabled, cameraEnabled, screenSharing, joinRoom, leaveRoom, toggleMic, toggleCamera,
+  return { pushToTalkEnabled, setPushToTalkEnabled, startTalking, stopTalking, releaseTalk, devices, selection, setSelection, deviceBusy, deviceStatus, checkDevices, applyDevices, refreshDevices, diagnostics, refreshDiagnostics, joined, mediaError, micEnabled, cameraEnabled, screenSharing, joinRoom, leaveRoom, toggleMic, toggleCamera, reportTileSize,
     startScreenShare, stopScreenShare, sendRoomMessage: body => emit('roomMessage', { message: { body, kind: 'msg' } }),
     sendRoomAction: (action, target) => emit('roomAction', { action, target }) };
 }

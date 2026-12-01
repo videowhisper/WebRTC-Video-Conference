@@ -8,7 +8,7 @@ import { initializeTheme, setDefaultTheme } from './services/theme';
 import Lobby from './components/Lobby';
 import Meeting from './components/Meeting';
 import StatusView from './components/StatusView';
-export default function App() {
+export default function App({ extensions } = {}) {
   const {
     config,
     currentView,
@@ -17,7 +17,7 @@ export default function App() {
     setError
   } = useConferenceStore();
   const initialized = useRef(false);
-  const conference = useConferenceWebRTC();
+  const conference = useConferenceWebRTC(extensions);
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
@@ -39,6 +39,6 @@ export default function App() {
   if (currentView === 'Error') {
     return <StatusView title={t("Conference error")} message={error} />;
   }
-  if (currentView === 'Meeting') return <Meeting conference={conference} />;
-  return <Lobby conference={conference} />;
+  if (currentView === 'Meeting') return <Meeting conference={conference} Gallery={extensions?.Gallery} />;
+  return <Lobby conference={conference} Options={extensions?.LobbyOptions} />;
 }

@@ -34,6 +34,7 @@ export class MeshTransport {
         sender.setParameters(parameters).catch(() => {});
       }
     });
+    this.configurePeer?.(pc, channel, peerID, true);
     await pc.setLocalDescription(await pc.createOffer());
     if (epoch === this.epoch && this.outgoing.get(key) === pc) this.emit('offer', peerID, channel, { content: pc.localDescription });
   }
@@ -48,6 +49,7 @@ export class MeshTransport {
       const pc = this.createPeer(this.getPeerConfig()); this.incoming.set(key, pc); this.wire(pc, from, channel);
       pc.ontrack = ({ streams }) => { if (streams[0]) this.onRemote(channel, { user: from, mediaStream: streams[0], connectionState: pc.connectionState }); };
       pc.onconnectionstatechange = () => this.onRemote(channel, { connectionState: pc.connectionState });
+      this.configurePeer?.(pc, channel, from, false);
       await pc.setRemoteDescription(message.content); await this.flush(pc, key);
       await pc.setLocalDescription(await pc.createAnswer());
       if (epoch === this.epoch && this.incoming.get(key) === pc) this.emit('answer', from, channel, { content: pc.localDescription });
