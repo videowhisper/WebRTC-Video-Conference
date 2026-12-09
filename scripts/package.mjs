@@ -33,9 +33,18 @@ for(const [target,source] of targets){await rm(target,{recursive:true,force:true
 if(!wordpressOnly)await copy(path.join(root,'src/services/theme.js'),path.join(root,'editions/php/theme.js'));
 await mkdir(release,{recursive:true});
 if(!standaloneOnly){
+await copy(path.join(root,'dist/assets'),path.join(wp,'assets/standalone'));
 await copy(path.join(root,'LICENSE'),path.join(wp,'LICENSE'));
 for(const file of ['SOURCE.md','SOURCE.txt'])await rm(path.join(wp,file),{force:true});
- if((await readFile(path.join(wp,'videowhisper-video-conference.php'),'utf8')).includes('/includes/connect.php'))execFileSync('python3',[path.join(await streamingConnectSource(root),'bundle.py'),'videowhisper-video-conference','--root',wp,'--check'],{stdio:'inherit'});
+ if ((await readFile(path.join(wp,'videowhisper-video-conference.php'),'utf8')).includes('/includes/connect.php')) {
+  const pin = JSON.parse(await readFile(path.join(root, 'scripts/published-client.json'), 'utf8'));
+  const connectFiles = ['includes/class-streaming-connect.php', 'includes/class-streaming-connect.css'];
+  const sums = await Promise.all(connectFiles.map(async file => createHash('sha256').update(await readFile(path.join(wp, file))).digest('hex')));
+  // Earlier WordPress releases carry a backport distinct from the current shared generator.
+  if (!connectFiles.every((file, index) => pin.connect?.[file] === sums[index])) {
+   execFileSync('python3',[path.join(await streamingConnectSource(root),'bundle.py'),'videowhisper-video-conference','--root',wp,'--check'],{stdio:'inherit'});
+  }
+ }
  const dependencies=await writeWordPressNotices(root,wp);
  console.log('WordPress bundled dependency notices:',dependencies.join(', '));
 }

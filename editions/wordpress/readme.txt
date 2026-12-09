@@ -4,7 +4,7 @@ Tags: video conference, webrtc, meetings, video chat
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.7.8
+Stable tag: 0.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,22 +33,9 @@ A separately operated VideoWhisper signaling server with the conference extensio
 
 == External services ==
 
-= Optional VideoWhisper CRM connection =
-
-The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the testing account requested during registration confirmation under its current free-plan availability and quotas. No paid plan, trial bonus, billing action or Pro dependency is enabled by this plugin.
-
-Import copies the product's allowed streaming settings. If the selected owned account has a different callback, WordPress shows the property, current hostname when available, and proposed callback. Confirming asks a compatible provider to verify this website with a short-lived signed challenge. The provider compares the reviewed fingerprint before changing the callback. A changed callback requires a fresh review. Setting an empty callback uses the same website proof. WordPress sends the callback URL, current fingerprint, one-time nonce and proof key server-to-server over HTTPS. The public proof returns only the challenge signature. WordPress reads the provider settings again before importing. Older providers require manual callback setup. A named testing-account request also sends the proposed product and site-based account name. Refresh account details reads the current plan and callback status. Sync streaming settings reapplies the selected account's compatible settings. Switch or create an account shows the connected contact's account list. Disconnect removes the current administrator's local CRM session and retains imported manual settings, meetings and provider accounts; remote session retention and revocation follow provider policy. Support links include site/plugin details when opened.
-
-With a connected contact, the optional Support form sends the message you enter, this website and plugin identifier, and the plugin names, versions and activation statuses you select to VideoWhisper. A short-lived private review lets you edit the message and review department fields before submitting a support conversation.
-
-CRM terms and privacy policy:
-https://www.videowhisper.com/view.php?p=Terms+of+Use
-https://www.videowhisper.com/view.php?p=Privacy+Policy
-
-
 = Administrator-configured VideoWhisper signaling server =
 
-A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account. Optional administrator-initiated CRM registration is described above. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
+A separately operated VideoWhisper server is required to authenticate participants, exchange WebRTC connection information and deliver room events/chat. The administrator manually selects its HTTPS origin and account under Settings. There is no built-in default service account. For optional CRM registration and account-linked support, see the FAQ. Activating the plugin, saving settings or viewing the entry form does not contact a signaling service.
 
 Only after a participant checks the connection consent box and chooses Join meeting does the browser connect to that configured origin's /conference Socket.IO namespace. It sends the account name, a pseudonymous member/guest identifier, an expiring signed room credential, room identifier, chosen display name, chat, moderation/room events, and WebRTC session descriptions and ICE network candidates. The network connection exposes the participant's IP address and connection metadata to the provider. The server authenticates against this WordPress site's /wp-json/videowhisper-conference/v1/auth callback, sending the account token and room credential. The account token is never included in browser configuration. The configured server may retain account usage totals and operational diagnostics according to its operator's policy; the standard conference module holds chat in memory until the room empties.
 
@@ -82,17 +69,24 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 
 = Source and build =
 
-The exact human-readable client source, dependency lockfile and build tools for this release are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/abecda24d0d84995c505f5ee6d6d2cc404656ea5
+The exact public browser source, dependency lockfile and build tools are available at:
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/5cda668490cfdb9a47df55f0a3c5416f9fb4d094
 
-With Node.js22+ and Python3, run npm ci and npm run build from that source tree. WordPress outputs are dist-wordpress/assets/conference.js and conference.css. To build the First call setup bundle, run `node scripts/wordpress-setup-build.mjs dist-wordpress/assets/setup.js`. Copy all three files to this plugin's assets directory. PHP source is included directly in this plugin. Installed packages exclude development source, tests and translation catalogs.
+Use Node.js 22+ and run `npm ci` followed by `npm run build`. The WordPress meeting build and setup script are in `dist-wordpress/assets/`. The isolated build is in `dist/assets/` and is installed under `assets/standalone/`. PHP source is included directly. Installed packages exclude development source, tests and translation catalogs.
 
 SHA256 of the WordPress browser assets:
-conference.js: 4cad2c16465a2f75da7e363620ddc098c46e9c34c9cf59e48d77ad8c8bb7287d
+conference.js: e36ac0c09db6aa2f16936f1e9b6edbb8b32b1d43c492106fc1dea51685e6a24d
 conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
 setup.js: 754127475e65b9a127b3fb322526ad76e22fc91c09ca62f85d32fe8f8731eb7f
+standalone/conference.js: 25378b24d34874095bbee19dcd6067cc22b00c98e5faed30f576612c0e498105
+standalone/conference.css: ad5f49845bfaf44f675711adfd5ace25da1f29ae50f218957a7dcb1bdabf68b0
 
-React is supplied by WordPress core through wp-element; it is not bundled a second time. PHP source is included directly in this plugin. No runtime executable assets are downloaded from GitHub or another CDN.
+WordPress supplies React and JSX for the default meeting page. The shortcode iframe loads a separate locally bundled React build. Both use the same permission checks, server configuration and invitation handling. No runtime executable assets are downloaded from GitHub or another CDN.
+### Local extension hooks
+
+Installed plugins can filter `videowhisper_conference_app_assets_v1` to supply a compatible local script and stylesheet after room authorization. Return `script_url`, `style_url` and `version`, with optional public presentation data in `app_options`. URLs must be under the WordPress plugins URL. The app receives the same `window.videowhisperConfig`, root element and the dependencies for its declared runtime. The filter's second argument identifies the `web-conference` app and its versioned configuration contract.
+
+Use `videowhisper_conference_settings_tabs_v1` to append an administrator-only settings tab. Provide a unique tab key with `label` and `render` entries and register any options separately with the WordPress Settings API. Room access, consent and signaling authorization remain the host plugin's responsibility.
 
 == Frontend room management ==
 
@@ -109,7 +103,20 @@ Under Settings > Pages select a published page containing [videowhisper_conferen
 5. Use Open conference in the meeting list/editor, then Invite to copy its link. Open that same invitation in another browser; do not create a second room. The shortcode is optional.
 6. Exclude /conference/* and admin-post.php?action=vwconf_app (and the legacy action=vwc_app route) from page caches. The app sends no-store headers. Test two separate browsers over HTTPS, set provider limits and configure TURN for cross-network use.
 
+= Scheduled conference seats =
+
+With [VideoWhisper Appointment Booking](https://wordpress.org/plugins/videowhisper-appointment-booking/) 0.11.2 or later, create an event with the room owner as host and publish a registration page. From **My Video Conferences**, edit the room and select both under **Conference reservations**. The four-person room offers three attendee seats after allocating the host’s place.
+
+With Appointment Booking 0.13.0 or later, site admins can check the Video Conference integration under **VideoWhisper → Appointment Booking → Integrations**. This room workflow offers free attendee reservations.
+
+Attendees sign in and reserve a seat. They open the conference from My Bookings when the slot starts. Reconnecting uses the same reservation. The booked end or cancellation closes the reservation’s media access. A private room still requires its invitation key.
+
 == Frequently Asked Questions ==
+
+= Can Paid Videochat performers schedule a conference? =
+
+With Paid Videochat 8.1.4.8 and Appointment Booking 0.14.0 or later, eligible performers can choose Video Conference from **Performer Dashboard → Meeting sessions**. They select a published registration page, share the registration link and manage reservations in the same dashboard. The four-person room has one place for the host and three attendee seats. Active access ends after individual seat cancellation, event cancellation or the scheduled end in the supplied app.
+
 
 = Can I configure the meeting interface? =
 
@@ -125,7 +132,42 @@ Yes, after an operator reviews and enables the additive /conference namespace. E
 = Does deactivation delete meetings? =
 No. Settings and meetings are retained on deactivation and deletion. Remove them deliberately through WordPress before deleting the plugin if desired.
 
+= How can I connect a streaming account or request VideoWhisper support? =
+
+The VideoWhisper connection tab optionally contacts https://consult.videowhisper.com/wp-json/video-live-support/v1/remote/ for registration, email-code login, owned account listing/creation and streaming settings retrieval. Opening this tab or activating the plugin makes no CRM request. Only an administrator's explicit POST action sends data. Loading the registration form sends network metadata; login/registration sends email, name where supplied, website URL, plugin identifier and selected answers after consent. Confirmation sends the email code; later actions send a server-side expiring contact session and selected account credential. These credentials never enter browser form fields, JavaScript or logs. The provider may create the testing account requested during registration confirmation under its current free-plan availability and quotas. No paid plan, trial bonus, billing action or Pro dependency is enabled by this plugin.
+
+Import copies the product's allowed streaming settings. If the selected owned account has a different callback, WordPress shows the property, current hostname when available, and proposed callback. Confirming asks a compatible provider to verify this website with a short-lived signed challenge. The provider compares the reviewed fingerprint before changing the callback. A changed callback requires a fresh review. Setting an empty callback uses the same website proof. WordPress sends the callback URL, current fingerprint, one-time nonce and proof key server-to-server over HTTPS. The public proof returns only the challenge signature. WordPress reads the provider settings again before importing. Older providers require manual callback setup. A named testing-account request also sends the proposed product and site-based account name. Refresh account details reads the current plan and callback status. Sync streaming settings reapplies the selected account's compatible settings. Switch or create an account shows the connected contact's account list. Disconnect removes the current administrator's local CRM session and retains imported manual settings, meetings and provider accounts; remote session retention and revocation follow provider policy. Support links include site/plugin details when opened.
+
+With a connected contact, the optional Support form sends the message you enter, this website and plugin identifier, and the plugin names, versions and activation statuses you select to VideoWhisper. A short-lived private review lets you edit the message and review department fields before submitting a support conversation.
+
+CRM terms and privacy policy:
+https://www.videowhisper.com/view.php?p=Terms+of+Use
+https://www.videowhisper.com/view.php?p=Privacy+Policy
+
 == Changelog ==
+
+= 0.8.4 =
+
+* Load WordPress React on the normal meeting page and bundled React in the shortcode iframe. Both use the same meeting access, invitations and media settings.
+
+= 0.8.3 =
+* Move optional VideoWhisper account and support details to the FAQ.
+
+= 0.8.2 =
+* Optional streaming-registration choices start blank. Required select fields ask for a deliberate choice.
+
+= 0.8.1 =
+* Offer free scheduled Conference reservations from the Paid Videochat Performer Dashboard.
+* Keep the signed room capacity, named admission and access cutoff when a host cancels an event or an individual seat.
+
+= 0.8.0 =
+* Connect a free Appointment Booking event from a published room in My conferences.
+* Reserve the host’s place using the signed room participant limit. Recheck attendee access at the lobby, during playback and on reconnect.
+
+
+= 0.7.9 =
+
+* Document local extension hooks for installed meeting interfaces and conference settings tabs.
 
 = 0.7.8 =
 * Use the shared Connect forms for optional streaming account setup and private support review.
@@ -208,6 +250,7 @@ No. Settings and meetings are retained on deactivation and deletion. Remove them
 
 1. Four-participant conference gallery using synthetic test media.
 2. Responsive mobile meeting with chat below the video.
+3. Connect an event and registration page in the conference owner’s dashboard. The four-person room shows three available attendee places before reservations.
 
 == Upgrade Notice ==
 

@@ -1,11 +1,11 @@
 {
   "name": "videowhisper-video-conference",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.4",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && vite build --mode wordpress && node scripts/sync.mjs",
+    "build": "npm run build:standalone && npm run build:wordpress && node scripts/sync.mjs",
     "lint": "eslint .",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
@@ -14,13 +14,15 @@
     "test:php": "php tests/tickets.test.php && php tests/demo-state.test.php && node --test tests/demo-http.test.cjs",
     "package": "node scripts/package.mjs",
     "test:live": "node tests/live-smoke.mjs",
-    "test:wordpress-package": "node scripts/review-wordpress.mjs"
+    "test:wordpress-package": "node scripts/review-wordpress.mjs",
+    "build:standalone": "vite build",
+    "build:wordpress": "vite build --mode wordpress"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.0",
     "lucide-react": "^0.486.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "socket.io-client": "^4.8.1",
     "zustand": "^5.0.3"
   },
@@ -36,5 +38,10 @@
     "vite": "^6.2.0",
     "vitest": "^4.1.12"
   },
-  "license": "GPL-2.0-or-later"
+  "license": "GPL-2.0-or-later",
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "engine.io": "6.6.13",
+    "ws": "8.23.0"
+  }
 }

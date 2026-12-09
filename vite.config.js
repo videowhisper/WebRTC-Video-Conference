@@ -14,7 +14,13 @@ function wordpressElements() {
     load(source) {
       if (source === id + ':react') return `const element=window.wp.element; export default element; ${exports.map(name => `export const ${name}=element.${name};`).join('\n')}`;
       if (source === id + ':react-dom/client') return 'export const createRoot=window.wp.element.createRoot; export const hydrateRoot=window.wp.element.hydrateRoot;';
-      if (source === id + ':react/jsx-runtime' || source === id + ':react/jsx-dev-runtime') return `const element=window.wp.element; export const Fragment=element.Fragment; export function jsx(type,props,key){return element.createElement(type,key===undefined?props:{...props,key});} export const jsxs=jsx; export const jsxDEV=jsx;`;
+      if (source === id + ':react/jsx-runtime' || source === id + ':react/jsx-dev-runtime') return `const element=window.wp.element;
+        const runtime=window.ReactJSXRuntime;
+        const create=(type,props,key)=>element.createElement(type,key===undefined?props:{...props,key});
+        export const Fragment=runtime?.Fragment ?? element.Fragment;
+        export const jsx=runtime?.jsx ?? create;
+        export const jsxs=runtime?.jsxs ?? create;
+        export const jsxDEV=create;`;
     },
   };
 }

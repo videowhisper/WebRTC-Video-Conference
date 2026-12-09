@@ -12,6 +12,8 @@ if(main.includes('/includes/connect.php'))runtime.push('includes/connect.php','i
 if(main.includes('/includes/app-settings.php'))runtime.push('includes/app-settings.php');
 if(main.includes('/includes/management.php'))runtime.push('includes/access.php','includes/admin.php','includes/management.php','management.css');
 if(main.includes('/includes/setup.php'))runtime.push('includes/setup.php','assets/setup.js');
+if(main.includes('/includes/booking.php'))runtime.push('includes/booking.php');
+if(main.includes('assets/standalone/'))runtime.push('assets/standalone/conference.css','assets/standalone/conference.js');
 const allowed=runtime.map(file=>prefix+file).sort();
 assert.deepEqual(files.sort(), allowed, 'Only reviewed runtime/license/readme files may be installed');
 for (const file of files.filter(file => file.endsWith('.php'))) {

@@ -17,5 +17,7 @@ for(const [target,assets] of targets){
  await cp(path.join(root,assets),path.join(target,'assets'),{recursive:true});
 }
 
+await cp(path.join(root,'dist/assets'),path.join(wordpress,'assets/standalone'),{recursive:true});
+
 await cp(path.join(root,'src/services/theme.js'),path.join(root,'editions/php/theme.js'));
 execFileSync('python3',[path.join(root,'scripts/labels.py'),wordpress],{stdio:'inherit'});

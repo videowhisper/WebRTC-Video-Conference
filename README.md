@@ -42,9 +42,9 @@ npm run test:php
 npm run build
 ```
 
-`src/` is the readable React client. The build produces self-contained PHP assets in `dist/assets/` and WordPress assets in `dist-wordpress/assets/`, then synchronizes them into the editions. WordPress uses core `wp-element`; it does not bundle another React runtime. Runtime assets are served locally, with no remote executable loader.
+`src/` is the readable React client. The build produces self-contained PHP assets in `dist/assets/` and WordPress assets in `dist-wordpress/assets/`, then synchronizes them into the editions. WordPress meeting pages use core `wp-element` and `react-jsx-runtime`. The PHP edition and WordPress shortcode iframe use the standalone build with its locked React runtime. Runtime assets are served locally, with no remote executable loader.
 
-`editions/wordpress/` contains readable PHP source. The reusable optional connection template/generator/CSS are under `scripts/streaming-connect/`. Run its generator with `--check` before packaging. Client source and compiled WordPress asset hashes are pinned in `scripts/published-client.json` and the plugin readme. [Build, release and rollback procedure](docs/publishing.md).
+`editions/wordpress/` contains readable PHP source. The reusable optional connection template/generator/CSS are under `scripts/streaming-connect/`. Packaging verifies the pinned Connect backport or checks changed files against the shared generator. Client source and compiled WordPress asset hashes are pinned in `scripts/published-client.json` and the plugin readme. [Build, release and rollback procedure](docs/publishing.md).
 
 For browser tests, install Chromium with `npx playwright install chromium`, then run `npm run test:e2e`, or set `VWC_CHROMIUM_PATH` to an installed Chrome executable. Tests use generated synthetic audio/video, temporary credentials and localhost services. Optional native WordPress cases need an owned disposable fixture as documented in the test sources. `npm run test:server` checks the isolated Free conference protocol fixture; it is not a production server.
 

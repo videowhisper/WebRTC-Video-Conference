@@ -6,10 +6,10 @@ import { buildWordPressSetup } from './wordpress-setup-build.mjs';
 
 // Identify code actually emitted into the WordPress browser bundle, rather than
 // installing or crediting the entire development/test dependency tree.
-export async function inventoryWordPress(root) {
+export async function inventoryWordPress(root, mode = 'wordpress') {
   const packages = new Set(['tailwindcss']);
   const result = await build({
-    root, configFile: path.join(root, 'vite.config.js'), mode: 'wordpress', logLevel: 'silent', build: { write: false },
+    root, configFile: path.join(root, 'vite.config.js'), mode, logLevel: 'silent', build: { write: false },
     plugins: [{ name: 'vwc-runtime-license-inventory', generateBundle(_, bundle) {
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk') continue;
@@ -29,11 +29,15 @@ export async function inventoryWordPress(root) {
 // Production packaging always enforces the published, reproducible client pin.
 export async function writeWordPressNotices(root, wordpress) {
   const { output, packages } = await inventoryWordPress(root);
+  const standalone = await inventoryWordPress(root, 'production');
+  output.push(...standalone.output.map(item => ({ ...item, fileName: item.fileName.replace(/^assets\//, 'assets/standalone/') })));
   const source = JSON.parse(await readFile(path.join(root, 'scripts/published-client.json'), 'utf8'));
   const readme = await readFile(path.join(wordpress, 'readme.txt'), 'utf8');
   if (!source.assets['setup.js'] || readme.includes('unpublished development review candidate')) throw new Error('Publish and pin the First call setup bundle before creating a public WordPress package');
   output.push({ fileName: 'assets/setup.js', type: 'chunk', code: await buildWordPressSetup(root) });
   if (!readme.includes(source.url)) throw new Error('WordPress readme must link the exact public client source');
+  const deployed = output.map(item => item.fileName.replace(/^assets\//, '')).sort();
+  if (JSON.stringify(deployed) !== JSON.stringify(Object.keys(source.assets).sort())) throw new Error('Public source pin must include every runtime asset');
   for (const [name, expected] of Object.entries(source.assets)) {
     const emitted = output.find(item => item.fileName === 'assets/' + name);
     if (!emitted) throw new Error('Missing WordPress asset: ' + name);
@@ -43,13 +47,13 @@ export async function writeWordPressNotices(root, wordpress) {
       throw new Error('Publish and document matching public client source before packaging changed assets: ' + name);
     }
   }
-  return writeRuntimeNotices(root, wordpress, packages);
+  return writeRuntimeNotices(root, wordpress, [...new Set([...packages, ...standalone.packages])]);
 }
 
 // License inventory is also used by private review builds with a separate source archive.
 export async function writeRuntimeNotices(root, wordpress, packages) {
   let notices = 'VideoWhisper Video Conference\nProject PHP/JavaScript source: GPL-2.0-or-later; see LICENSE.\n\n';
-  notices += 'This inventory covers third-party code present in the bundled browser assets.\nWordPress supplies React through wp-element; React is not included in this bundle.\nBuild/test tools are not installed with this plugin. Exact source/build instructions are in readme.txt.\n';
+  notices += 'This inventory covers third-party code present in the bundled browser assets.\nWordPress supplies React to the meeting-page build. The standalone and iframe assets include React, React DOM, and Scheduler.\nBuild/test tools are not installed with this plugin. Exact source/build instructions are in readme.txt.\n';
   for (const name of [...packages].sort()) {
     const directory = path.join(root, 'node_modules', name);
     const pkg = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
