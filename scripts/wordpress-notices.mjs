@@ -36,7 +36,7 @@ export async function writeWordPressNotices(root, wordpress) {
   if (!source.assets['setup.js'] || readme.includes('unpublished development review candidate')) throw new Error('Publish and pin the First call setup bundle before creating a public WordPress package');
   output.push({ fileName: 'assets/setup.js', type: 'chunk', code: await buildWordPressSetup(root) });
   if (!readme.includes(source.url)) throw new Error('WordPress readme must link the exact public client source');
-  const deployed = output.map(item => item.fileName.replace(/^assets\//, '')).sort();
+  const deployed = output.filter(item => item.fileName.startsWith('assets/')).map(item => item.fileName.slice(7)).sort();
   if (JSON.stringify(deployed) !== JSON.stringify(Object.keys(source.assets).sort())) throw new Error('Public source pin must include every runtime asset');
   for (const [name, expected] of Object.entries(source.assets)) {
     const emitted = output.find(item => item.fileName === 'assets/' + name);
