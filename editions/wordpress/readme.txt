@@ -70,7 +70,7 @@ The plugin is internationalized with the videowhisper-video-conference text doma
 = Source and build =
 
 The exact public browser source, dependency lockfile and build tools are available at:
-https://github.com/videowhisper/WebRTC-Video-Conference/tree/875f06662ee29cd0599ed8280399b5676133f0de
+https://github.com/videowhisper/WebRTC-Video-Conference/tree/505e2305fc78eb96798294a240ff31d0198ab135
 
 Use Node.js 22+ and run `npm ci` followed by `npm run build`. The WordPress meeting build and setup script are in `dist-wordpress/assets/`. The isolated build is in `dist/assets/` and is installed under `assets/standalone/`. PHP source is included directly. Installed packages exclude development source, tests and translation catalogs.
 
