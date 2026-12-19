@@ -8,6 +8,8 @@ With Node.js22+, Python3 and PHP8.2+, run `npm ci`, `npm run lint`, `npm test`, 
 
 Check native settings, role/room access, private invitations, frontend management and preservation of existing room IDs, keys and account configuration. Before joining, verify no capture or signaling and unchecked consent. For media, check decoded RTP and sender bitrate parameters in both directions, not merely visible video elements or received packet counts. Verify push-to-talk release/cancel/focus/visibility/reconnect/host-mute/device-change behavior with actual disabled tracks, and ensure it never activates while typing chat. Check mobile touch and keyboard access. Hardware/browser/network testing remains necessary in addition to synthetic media tests.
 
+Keep development and test dependencies in the security review. Socket.IO's local test server uses Engine.IO, and the WebSocket and process-launch dependencies can also introduce vulnerabilities. Pin compatible patched versions in the lockfile and keep the Vite development server on loopback. Verify the npm audit, normal polling and WebSocket upgrade, and the rebuilt assets after updates.
+
 Run a dependency audit, Plugin Check (including i18n and explicit runtime checks) and the [official readme validator](https://wordpress.org/plugins/developers/readme-validator/). Inspect check output as well as exit status. Review GPL-compatible licenses, service/privacy disclosures and consent. This plugin’s directory-review policy excludes translation catalogs/templates from the installable runtime; use translate.wordpress.org and standard language packs.
 
 ## Publish source before the WordPress runtime
