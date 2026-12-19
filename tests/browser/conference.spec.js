@@ -82,6 +82,34 @@ test('theme defaults to system and narrow chat stays below the media without ove
  await page.getByRole('button',{name:'Theme: system. Switch to light.'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');await page.setViewportSize({width:320,height:640});await expect(page.getByRole('button',{name:'Leave',exact:true})).toBeInViewport();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'docs/screenshots/mobile.png'});
 });
 
+test('mobile guest sends chat and keeps the composer accessible in portrait and landscape', async ({ browser, page }) => {
+ await open(page, '/', 'Host', false);
+ const url = await invitation(page);
+ const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+ try {
+  const guest = await context.newPage();
+  await open(guest, url, 'Mobile guest', false);
+  const message = guest.getByRole('textbox', { name: 'Message', exact: true });
+  if (!(await message.isVisible())) await guest.getByRole('button', { name: 'Chat', exact: true }).click();
+  await message.fill('Mobile chat check');
+  const send = guest.getByRole('button', { name: 'Send message', exact: true });
+  await send.click();
+
+  const hostMessage = page.getByRole('textbox', { name: 'Message', exact: true });
+  if (!(await hostMessage.isVisible())) await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  await expect(page.getByText('Mobile chat check', { exact: true })).toBeVisible();
+
+  for (const [width, height] of [[390, 844], [390, 600], [667, 375]]) {
+   await guest.setViewportSize({ width, height });
+   await expect(message).toBeVisible();
+   await expect(send).toBeVisible();
+   expect(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+ } finally {
+  await context.close();
+ }
+});
+
 test('UTF-8 room titles survive creation and refresh without splitting characters',async({page})=>{
  const title='A'+'ă'.repeat(40);await page.goto('/');const form=page.locator('form').filter({has:page.getByRole('button',{name:'Create meeting',exact:true})});await form.getByLabel('Room title').fill(title);await form.getByRole('checkbox').check();await form.getByRole('button').click();await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();const url=page.url();await page.reload();expect(page.url()).toBe(url);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
 });

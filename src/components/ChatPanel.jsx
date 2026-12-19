@@ -16,8 +16,8 @@ export default function ChatPanel({
     conference.sendRoomMessage(body);
     setBody('');
   };
-  return <aside className="vwc-panel flex flex-col vwc-border vwc-surface">
-      <header className="flex h-12 items-center justify-between border-b vwc-border px-4">
+  return <aside className="vwc-panel vwc-chat-panel flex flex-col vwc-border vwc-surface">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b vwc-border px-4">
         <h2 className="text-sm font-semibold">{t("Chat")}</h2>
         <button type="button" aria-label={t("Close chat")} onClick={() => setUi({
         chatOpen: !ui.chatOpen
@@ -39,7 +39,7 @@ export default function ChatPanel({
           </div>)}
       </div>
 
-      <form onSubmit={send} className="flex gap-2 border-t vwc-border p-3">
+      <form onSubmit={send} className="flex shrink-0 gap-2 border-t vwc-border p-3">
         <input aria-label={t("Message")} maxLength={2000} value={body} onChange={event => setBody(event.target.value)} placeholder={t("Message")} className="min-w-0 flex-1 rounded-md border vwc-border vwc-muted-surface px-3 py-2 text-sm outline-none focus:border-cyan-300" />
         <button aria-label={t("Send message")} type="submit" className="rounded-md bg-cyan-300 px-3 text-zinc-950 transition hover:bg-cyan-200">
           <Send className="h-4 w-4" />

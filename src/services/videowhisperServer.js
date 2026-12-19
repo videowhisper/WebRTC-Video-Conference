@@ -41,6 +41,8 @@ export function initializeVideoWhisperConnection(config) {
 
   socket = io(server.socket, {
     auth,
+    ...(/^\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*\/?$/.test(server.path || '') ?
+      { path: server.path } : {}),
     transports: ['websocket'],
     secure: server.socket.startsWith('https:'),
     autoConnect: false,

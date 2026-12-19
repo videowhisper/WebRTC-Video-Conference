@@ -71,7 +71,7 @@ export default function useConferenceWebRTC(extensions) {
     if (diagnosticsBusy.current) return;
     diagnosticsBusy.current = true; const epoch = generation.current;
     const mesh = transport.current;
-    const next = await connectionSnapshot(mesh ? [...mesh.outgoing.values(), ...mesh.incoming.values()] : [], diagnosticsPrevious.current);
+    const next = await connectionSnapshot(mesh ? [...mesh.outgoing.values(), ...mesh.incoming.values()].filter(peer => typeof peer.getSenders === 'function') : [], diagnosticsPrevious.current);
     diagnosticsBusy.current = false;
     if (epoch !== generation.current) return;
     diagnosticsPrevious.current = next; setDiagnostics(next);
@@ -121,6 +121,15 @@ export default function useConferenceWebRTC(extensions) {
   }, []);
   const leaveRoom = useCallback(() => { emit('roomLeave', {}); cleanup(); disconnectVideoWhisperConnection(); }, [cleanup, emit]);
   const reportTileSize = useCallback((...size) => transport.current?.reportTileSize?.(...size), []);
+  const readMediaStats = useCallback(async () => {
+    const active = transport.current;
+    if (!active) return [];
+    const connections = [...active.outgoing.values(), ...active.incoming.values()];
+    const reports = await Promise.all(connections.map(async peer => {
+      try { return await peer.getStats(); } catch { return null; }
+    }));
+    return active === transport.current ? reports : [];
+  }, []);
   const expiry = extensions?.expiresAt?.(config);
   const expiredMessage = extensions?.expiredMessage;
   useEffect(() => {
@@ -132,8 +141,10 @@ export default function useConferenceWebRTC(extensions) {
     if (!socket) return;
     const store = useConferenceStore.getState, cfg = store().config;
     const Transport = extensions?.Transport || MeshTransport;
-    const mesh = new Transport({ socket, config: cfg, getPeerConfig: () => store().peerConfig,
-      onRemote: (id, data) => store().setRemoteStream(id, data), onRemove: id => store().removeRemoteStream(id) });
+    const mesh = new Transport({ socket, config: cfg,
+      getPeerConfig: () => extensions?.configurePeer?.(store().peerConfig) ?? store().peerConfig,
+      onRemote: (id, data) => store().setRemoteStream(id, data), onRemove: id => store().removeRemoteStream(id),
+      onError: failed => setMediaError(failed ? t('Media connection failed. Leave and rejoin to retry.') : null) });
     transport.current = mesh;
     let ready = false;
     const onReady = async info => {
@@ -168,6 +179,7 @@ export default function useConferenceWebRTC(extensions) {
       store().applyRoomUpdate(update);
       if (update.type === 'roomJoin' || update.type === 'roomState') {
         joinedRef.current = true; setJoined(true); store().setNotice(null); store().setView('Meeting');
+        mesh.join?.();
         emit('participantUpdate', { patch: {
           mic: streams.current.camera?.getAudioTracks().some(track => track.enabled && track.readyState === 'live') || false,
           camera: streams.current.camera?.getVideoTracks().some(track => track.enabled && track.readyState === 'live') || false,
@@ -234,7 +246,7 @@ export default function useConferenceWebRTC(extensions) {
       setScreenSharing(true); emit('participantUpdate', { patch: { screen: true } });
     } catch { setMediaError(t('Screen sharing was cancelled or unavailable.')); }
   };
-  return { pushToTalkEnabled, setPushToTalkEnabled, startTalking, stopTalking, releaseTalk, devices, selection, setSelection, deviceBusy, deviceStatus, checkDevices, applyDevices, refreshDevices, diagnostics, refreshDiagnostics, joined, mediaError, micEnabled, cameraEnabled, screenSharing, joinRoom, leaveRoom, toggleMic, toggleCamera, reportTileSize,
+  return { pushToTalkEnabled, setPushToTalkEnabled, startTalking, stopTalking, releaseTalk, devices, selection, setSelection, deviceBusy, deviceStatus, checkDevices, applyDevices, refreshDevices, diagnostics, refreshDiagnostics, joined, mediaError, micEnabled, cameraEnabled, screenSharing, joinRoom, leaveRoom, toggleMic, toggleCamera, reportTileSize, readMediaStats,
     startScreenShare, stopScreenShare, sendRoomMessage: body => emit('roomMessage', { message: { body, kind: 'msg' } }),
     sendRoomAction: (action, target) => emit('roomAction', { action, target }) };
 }

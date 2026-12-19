@@ -18,6 +18,7 @@ export default function App({ extensions } = {}) {
   } = useConferenceStore();
   const initialized = useRef(false);
   const conference = useConferenceWebRTC(extensions);
+  const Checklist = extensions?.Checklist;
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
@@ -37,8 +38,8 @@ export default function App({ extensions } = {}) {
     return <StatusView title={t("Conference not configured")} message={config?.deny || error} />;
   }
   if (currentView === 'Error') {
-    return <StatusView title={t("Conference error")} message={error} />;
+    return <>{Checklist && <Checklist conference={conference} />}<StatusView title={t("Conference error")} message={error} /></>;
   }
-  if (currentView === 'Meeting') return <Meeting conference={conference} Gallery={extensions?.Gallery} />;
-  return <Lobby conference={conference} Options={extensions?.LobbyOptions} />;
+  if (currentView === 'Meeting') return <>{Checklist && <Checklist conference={conference} />}<Meeting conference={conference} Gallery={extensions?.Gallery} /></>;
+  return <>{Checklist && <Checklist conference={conference} />}<Lobby conference={conference} Options={extensions?.LobbyOptions} /></>;
 }
